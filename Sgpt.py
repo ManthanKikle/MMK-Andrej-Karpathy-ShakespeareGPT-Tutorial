@@ -38,13 +38,13 @@ val_data = data[n:]
 
 def get_batch(split):
     data = train_data if split == 'train' else val_data
-    ix = torch.randint(len(data)- block_size,(batch_size))
+    ix = torch.randint(len(data)- block_size,(batch_size,))
     x = torch.stack([data[i:i+block_size] for i in ix])
     y = torch.stack([data[i+1:i+block_size+1] for i in ix])
     x, y = x.to(device), y.to(device)
     return x, y
 
-@torch.no_grad
+@torch.no_grad()
 def estimate_loss():
     out ={}
     model.eval()
@@ -138,12 +138,13 @@ class GPTLanguageModel(nn.Module):
         self.ln_f = nn.LayerNorm(n_embd)
         self.lm_head = nn.Linear(n_embd, vocab_size)
 
-        self.apply(self.__init__weights)
+        self.apply(self._init_weights)
 
     def _init_weights(self, module):
-        torch.nn.init.normal_(module.weight, mean=0.0, std = 0.02)
-        if module.bias is not None:
-            torch.nn.init.zeros_(module.bias)
+        if isinstance(module, nn.Linear):
+            torch.nn.init.normal_(module.weight, mean=0.0, std = 0.02)
+            if module.bias is not None:
+                torch.nn.init.zeros_(module.bias)
         elif isinstance(module, nn.Embedding):
             torch.nn.init.normal_(module.weight, mean=0.0, std=0.02)
 
@@ -200,5 +201,5 @@ for iter in range(max_iters):
     optimizer.step()
 
 
-context = torch.zero((1,1), dtype= torch.long, device= device)
-print(decode(m.generate(context, max_new_tokens=500[0].tolist())))
+context = torch.zeros((1,1), dtype= torch.long, device= device)
+print(decode(m.generate(context, max_new_tokens=500)[0].tolist()))
